@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>War Sniper 2D - 10,000 Levels</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            background-color: #090d16;
+            color: #f8fafc;
+            font-family: system-ui, -apple-system, sans-serif;
+            overflow: hidden;
+            touch-action: none;
+        }
+        #gameCanvas {
+            display: block;
+            width: 100vw;
+            height: 100vh;
+        }
+        #hud {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            padding: 10px 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(9, 13, 22, 0.85);
+            border-bottom: 1px solid rgba(56, 189, 248, 0.3);
+            z-index: 10;
+            font-size: 14px;
+            font-weight: bold;
+        }
+        .hud-box {
+            background: rgba(30, 41, 59, 0.9);
+            padding: 5px 10px;
+            border-radius: 6px;
+            border: 1px solid #334155;
+        }
+        #levelDisplay { color: #38bdf8; }
+        #targetsDisplay { color: #facc15; }
+        #timerDisplay { color: #f87171; }
+
+        /* أزرار التحكم الجانبية */
+        .controls-left {
+            position: fixed;
+            bottom: 30px;
+            left: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            z-index: 15;
+        }
+        .tool-btn {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: rgba(15, 23, 42, 0.85);
+            border: 2px solid #38bdf8;
+            color: #38bdf8;
+            font-weight: bold;
+            font-size: 13px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+        }
+        .tool-btn.active-nv {
+            border-color: #4ade80;
+            color: #4ade80;
+            box-shadow: 0 0 15px rgba(74, 222, 128, 0.6);
+        }
+
+        #fireBtn {
+            position: fixed;
+            bottom: 30px;
+            right: 25px;
+            width: 90px;
+            height: 90px;
+            border-radius: 50%;
+            background: radial-gradient(circle, #ef4444 0%, #7f1d1d 100%);
+            border: 4px solid #fca5a5;
+            color: white;
+            font-weight: 900;
+            font-size: 18px;
+            box-shadow: 0 0 25px rgba(239, 68, 68, 0.7);
+            z-index: 15;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        #fireBtn:active { transform: scale(0.92); }
+
+        #overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(9, 13, 22, 0.94);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 20;
+            text-align: center;
+            padding: 20px;
+        }
+        #overlay h1 {
+            font-size: 32px;
+            color: #38bdf8;
+            margin-bottom: 10px;
+        }
+        #overlay p {
+            font-size: 16px;
+            color: #cbd5e1;
+            margin-bottom: 25px;
+            line-height: 1.5;
+            max-width: 380px;
+        }
+        #startBtn {
+            background: linear-gradient(to right, #dc2626, #ef4444);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 19px;
+            font-weight: bold;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(239, 68, 68, 0.5);
+        }
+    </style>
+</head>
+<body>
+
+    <div id="hud">
+        <div class="hud-box" id="levelDisplay">المستوى: 1 / 10000</div>
+        <div class="hud-box" id="targetsDisplay">الأعداء: 0 / 4</div>
+        <div class="hud-box" id="timerDisplay">الوقت: 30s</div>
+    </div>
+
+    <canvas id="gameCanvas"></canvas>
+
+    <div class="controls-left">
+        <button class="tool-btn" id="nvBtn">رؤية<br>ليلية</button>
+        <button class="tool-btn" id="zoomBtn">ZOOM<br>1x</button>
+    </div>
+
+    <button id="fireBtn">FIRE</button>
+
+    <div id="overlay">
+        <h1 id="overlayTitle">WAR SNIPER 10,000</h1>
+        <p id="overlayDesc">دمر الدبابات، الطائرات، والجنود! استعمل الرؤية الليلية والزوم باش تصيب الأهداف بدقة قبل ما يسالي الوقت.</p>
+        <button id="startBtn">ابدأ المعركة</button>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const overlay = document.getElementById('overlay');
+        const overlayTitle = document.getElementById('overlayTitle');
+        const overlayDesc = document.getElementById('overlayDesc');
+        const startBtn = document.getElementById('startBtn');
+        const fireBtn = document.getElementById('fireBtn');
+        const nvBtn = document.getElementById('nvBtn');
+        const zoomBtn = document.getElementById('zoomBtn');
+
+        const levelDisplay = document.getElementById('levelDisplay');
+        const targetsDisplay = document.getElementById('targetsDisplay');
+        const timerDisplay = document.getElementById('timerDisplay');
+
+        let width, height;
+        function resize() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        // نظام الصوت المدمج
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        function playSound(type) {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            if (type === 'explosion') {
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(120, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(20, audioCtx.currentTime + 0.4);
+                gain.gain.setValueAtTime(0.5, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.4);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.4);
+            } else if (type === 'hit') {
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(250, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(60, audioCtx.currentTime + 0.15);
+                gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.15);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.15);
+            } else {
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(500, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(90, audioCtx.currentTime + 0.12);
+                gain.gain.setValueAtTime(0.25, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.12);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.12);
+            }
+        }
+
+        let currentLevel = parseInt(localStorage.getItem('warSniperLvl')) || 1;
+        if (currentLevel > 10000) currentLevel = 10000;
+
+        let enemies = [];
+        let particles = [];
+        let scope = { x: width / 2, y: height / 2, baseRadius: 85 };
+        let isPlaying = false;
+        let timeLeft = 30;
+        let timerInterval = null;
+        let killedCount = 0;
+        let totalEnemies = 4;
+        let shakeTime = 0;
+        let nightVision = false;
+        let zoomLevel = 1; // 1 أو 2
+
+        // تبديل الرؤية الليلية
+        nvBtn.addEventListener('click', () => {
+            nightVision = !nightVision;
+            nvBtn.classList.toggle('active-nv', nightVision);
+        });
+
+        // تبديل الزوم
+        zoomBtn.addEventListener('click', () => {
+            zoomLevel = zoomLevel === 1 ? 1.8 : 1;
+            zoomBtn.innerHTML = `ZOOM<br>${zoomLevel === 1 ? '1x' : '2x'}`;
+        });
+
+        function setupLevel(lvl) {
+            enemies = [];
+            particles = [];
+            killedCount = 0;
+
+            totalEnemies = Math.min(4 + Math.floor(lvl / 20), 16);
+            timeLeft = Math.max(18, 35 - Math.floor(lvl / 400));
+            const speedMult = 1 + Math.min(lvl * 0.012, 5);
+
+            for (let i = 0; i < totalEnemies; i++) {
+                let rand = Math.random();
+                let type = 'soldier';
+                let hp = 1;
+                let w = 26, h = 36;
+                let yPos = height * 0.52 + Math.random() * (height * 0.3);
+                let vx = (Math.random() > 0.5 ? 1 : -1) * (1.2 * speedMult);
+
+                if (rand > 0.72) {
+                    type = 'jet'; // طائرة في السماء
+                    hp = 1;
+                    w = 55; h = 22;
+                    yPos = height * 0.16 + Math.random() * (height * 0.22);
+                    vx = (Math.random() > 0.5 ? 1 : -1) * (2.5 * speedMult);
+                } else if (rand > 0.45) {
+                    type = 'tank'; // دبابة مدرعة
+                    hp = 3;
+                    w = 65; h = 34;
+                    yPos = height * 0.55 + Math.random() * (height * 0.28);
+                    vx = (Math.random() > 0.5 ? 1 : -1) * (0.8 * speedMult);
+                }
+
+                enemies.push({
+                    type, hp, maxHp: hp, w, h,
