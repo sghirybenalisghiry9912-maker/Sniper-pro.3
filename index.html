@@ -2,237 +2,176 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>WAR SNIPER 3D - القناص المحترف</title>
-<script src="https://cloudflare.com"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>WAR SNIPER 3D - GLOBAL OPS</title>
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
-  body { background: #000; color: #fff; font-family: system-ui, sans-serif; overflow: hidden; touch-action: none; }
-  canvas { display: block; width: 100vw; height: 100vh; }
-  
-  #hud {
-    position: fixed; top: 10px; left: 10px; right: 10px;
-    display: flex; justify-content: space-between;
-    background: rgba(0, 0, 0, 0.7); padding: 10px 14px;
-    border-radius: 10px; border: 1px solid rgba(56, 189, 248, 0.4);
-    font-size: 14px; font-weight: bold; z-index: 10;
-  }
-  #hud span { color: #38bdf8; }
+*{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-user-select:none}
+body{background:#090d16;color:#fff;font-family:system-ui,sans-serif;overflow:hidden;touch-action:none}
+canvas{display:block;width:100vw;height:100vh}
 
-  /* منظار القناص في الوسط */
-  #scope-ui {
-    position: fixed; inset: 0; pointer-events: none; z-index: 8;
-    display: flex; align-items: center; justify-content: center;
-  }
-  #scope-ring {
-    width: 210px; height: 210px; border-radius: 50%;
-    border: 3px solid rgba(239, 68, 68, 0.85);
-    box-shadow: 0 0 0 2000px rgba(0, 0, 0, 0.35);
-    position: relative; transition: width 0.2s, height 0.2s, border-color 0.2s;
-  }
-  #scope-ring.zoomed {
-    width: 260px; height: 260px;
-    box-shadow: 0 0 0 2000px rgba(0, 0, 0, 0.75);
-  }
-  #scope-ring.nv { border-color: #22c55e; }
-  #scope-ring::before, #scope-ring::after {
-    content: ''; position: absolute; background: rgba(239, 68, 68, 0.7);
-  }
-  #scope-ring::before { top: 50%; left: -15px; right: -15px; height: 1.5px; }
-  #scope-ring::after { left: 50%; top: -15px; bottom: -15px; width: 1.5px; }
-  #dot {
-    position: absolute; top: 50%; left: 50%; width: 6px; height: 6px;
-    background: #ef4444; border-radius: 50%; transform: translate(-50%, -50%);
-  }
+#hud{position:fixed;top:6px;left:6px;right:6px;display:flex;justify-content:space-between;background:rgba(0,0,0,.85);padding:6px 8px;border-radius:10px;border:1px solid rgba(56,189,248,.35);font-size:11px;font-weight:bold;z-index:10}
+#hud span{color:#38bdf8}
+#live-txt{color:#22c55e!important}
+#coins-txt{color:#facc15!important}
 
-  /* فلتر الرؤية الليلية */
-  #nv-filter {
-    position: fixed; inset: 0; background: rgba(16, 185, 129, 0.28);
-    mix-blend-mode: multiply; pointer-events: none; z-index: 7; display: none;
-  }
+.top-tools{position:fixed;top:38px;left:6px;right:6px;display:flex;flex-wrap:wrap;gap:4px;justify-content:space-between;z-index:15;pointer-events:none}
+.tool-group{display:flex;gap:4px;pointer-events:auto;flex-wrap:wrap}
+.tbtn{padding:5px 8px;border-radius:16px;border:1.5px solid #38bdf8;background:rgba(15,23,42,.92);color:#fff;font-size:10px;font-weight:bold}
+.tbtn.active{background:#10b981;border-color:#34d399;color:#000}
+#shop-btn{border-color:#facc15;color:#facc15}
+#jeep-btn{border-color:#a3e635;color:#bef264}
+#cont-badge{border-color:#c084fc;color:#e9d5ff}
 
-  .controls {
-    position: fixed; bottom: 20px; left: 15px; right: 15px;
-    display: flex; justify-content: space-between; align-items: flex-end;
-    pointer-events: none; z-index: 15;
-  }
-  .left-btns { display: flex; flex-direction: column; gap: 12px; pointer-events: auto; }
-  .btn-circle {
-    width: 68px; height: 68px; border-radius: 50%;
-    border: 2px solid #38bdf8; background: rgba(15, 23, 42, 0.85);
-    color: #fff; font-weight: bold; font-size: 12px;
-    display: flex; align-items: center; justify-content: center; text-align: center;
-  }
-  .btn-circle.active { background: #10b981; border-color: #34d399; color: #000; }
-  #fire-btn {
-    width: 88px; height: 88px; border-radius: 50%;
-    background: radial-gradient(circle, #ef4444, #991b1b);
-    border: 3px solid #fca5a5; color: #fff;
-    font-size: 18px; font-weight: 900; pointer-events: auto;
-    box-shadow: 0 0 25px rgba(239, 68, 68, 0.7);
-  }
-  #fire-btn:active { transform: scale(0.92); }
+#alert-msg{position:fixed;top:76px;left:50%;transform:translateX(-50%);background:rgba(220,38,38,.92);color:#fff;padding:5px 14px;border-radius:20px;font-size:12px;font-weight:bold;z-index:20;display:none;white-space:nowrap}
 
-  #overlay {
-    position: fixed; inset: 0; background: rgba(9, 12, 16, 0.94);
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    text-align: center; padding: 20px; z-index: 30;
-  }
-  #overlay h1 { color: #38bdf8; font-size: 30px; margin-bottom: 12px; }
-  #overlay p { color: #9ca3af; font-size: 15px; max-width: 310px; line-height: 1.6; margin-bottom: 24px; }
-  #start-btn {
-    background: linear-gradient(135deg, #ef4444, #dc2626);
-    color: #fff; border: none; padding: 15px 40px;
-    font-size: 20px; font-weight: bold; border-radius: 12px;
-    box-shadow: 0 4px 20px rgba(239, 68, 68, 0.5);
-  }
+.btns{position:fixed;bottom:14px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-end;z-index:15;pointer-events:none}
+.col{display:flex;flex-direction:column;gap:8px;pointer-events:auto;align-items:center}
+.cbtn{width:58px;height:58px;border-radius:50%;border:2px solid #38bdf8;background:rgba(15,23,42,.92);color:#fff;font-weight:bold;font-size:10px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.cbtn.on{background:#38bdf8;color:#000}
+#hide-btn{border-color:#22c55e;color:#4ade80}
+#hide-btn.hiding{background:#22c55e;color:#000}
+#rel-btn{border-color:#f59e0b;color:#fbbf24}
+.heavy-row{display:flex;gap:7px}
+.hbtn{width:50px;height:50px;border-radius:50%;border:2px solid #f97316;background:rgba(30,20,10,.92);color:#fff;font-size:10px;font-weight:bold;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#fire{width:80px;height:80px;border-radius:50%;background:radial-gradient(circle,#ef4444,#991b1b);border:3px solid #fca5a5;color:#fff;font-size:16px;font-weight:900;box-shadow:0 0 20px rgba(239,68,68,.7)}
+#fire:active,.hbtn:active,.cbtn:active{transform:scale(.92)}
+
+#ov{position:fixed;inset:0;background:rgba(9,13,22,.95);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;z-index:30}
+#start{background:linear-gradient(135deg,#ef4444,#dc2626);color:#fff;border:none;padding:14px 40px;font-size:19px;font-weight:bold;border-radius:12px;margin-top:18px;box-shadow:0 4px 20px rgba(239,68,68,.5)}
+
+/* النوافذ المنبثقة (المستودع + السفر بالسيارة العسكرية) */
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.9);display:none;flex-direction:column;align-items:center;justify-content:center;padding:14px;z-index:40}
+.box{background:#1e293b;border:2px solid #facc15;border-radius:16px;padding:14px;width:100%;max-width:360px;max-height:88vh;overflow-y:auto}
+.box h2{color:#facc15;text-align:center;margin-bottom:8px;font-size:17px}
+.sec-title{color:#38bdf8;font-size:12px;font-weight:bold;margin:9px 0 5px;border-bottom:1px solid #334155;padding-bottom:3px}
+.w-item{display:flex;justify-content:space-between;align-items:center;background:#0f172a;padding:7px 10px;border-radius:10px;margin-bottom:6px;border:1px solid #334155}
+.w-item h4{font-size:12px;color:#fff}
+.w-item p{font-size:10px;color:#94a3b8}
+.buy-btn{padding:6px 11px;border-radius:8px;border:none;font-weight:bold;font-size:11px;background:#facc15;color:#000}
+.buy-btn.eq{background:#10b981;color:#fff}
+.close-m{width:100%;padding:10px;background:#ef4444;color:#fff;border:none;border-radius:10px;font-weight:bold;margin-top:8px}
 </style>
 </head>
 <body>
 
 <div id="hud">
-  <div>المستوى: <span id="lvl">1</span> / 10000</div>
-  <div>الأعداء: <span id="kills">0</span> / <span id="req">4</span></div>
-  <div>الوقت: <span id="timer">40</span>s</div>
+  <div>❤️ Live: <span id="live-txt">100</span></div>
+  <div>مستوى: <span id="l">1</span></div>
+  <div>أشرار: <span id="k">0</span>/<span id="r">5</span></div>
+  <div>رصاص: <span id="am">6</span>/<span id="max-am">6</span></div>
+  <div>الفلوس: <span id="coins-txt">80</span>$</div>
 </div>
 
-<div id="nv-filter"></div>
-<div id="scope-ui"><div id="scope-ring"><div id="dot"></div></div></div>
+<div id="alert-msg">⚠️ انتبه!</div>
 
-<div class="controls">
-  <div class="left-btns">
-    <button class="btn-circle" id="nv-btn" onclick="toggleNV()">رؤية<br>ليلية</button>
-    <button class="btn-circle" id="zoom-btn" onclick="toggleZoom()">ZOOM<br>1x</button>
+<div class="top-tools">
+  <div class="tool-group">
+    <button class="tbtn" id="shop-btn" onclick="openShop()">🏭 المستودع</button>
+    <button class="tbtn" id="jeep-btn" onclick="openJeep()">🚙 سفر عسكري</button>
+    <button class="tbtn" id="cont-badge">🌍 أفريقيا</button>
   </div>
-  <button id="fire-btn" onclick="fireShot()">FIRE</button>
+  <div class="tool-group">
+    <button class="tbtn" id="arena-btn" onclick="nextArena()">🏙️ المدينة</button>
+    <button class="tbtn" id="season-btn" onclick="nextSeason()">☀️ الصيف</button>
+    <button class="tbtn" id="nv" onclick="toggleNV()">👁️ ليلي</button>
+  </div>
 </div>
 
-<div id="overlay">
-  <h1>WAR SNIPER 3D</h1>
-  <p>معركة ثلاثية الأبعاد! اسحب بإصبعك لتوجيه الكاميرا نحو الدبابات، الطائرات، والجنود واستعمل الزوم للتصويب الدقيق.</p>
-  <button id="start-btn" onclick="startGame()">ابدأ المعركة 3D</button>
+<div class="btns">
+  <div class="col">
+    <button class="cbtn" id="hide-btn" onclick="toggleHide()">🛡️<br>اختباء</button>
+    <button class="cbtn" id="rel-btn" onclick="reloadGun()">🔄<br>تعمير</button>
+    <button class="cbtn" id="zm" onclick="toggleZoom()">🔍<br>1x</button>
+  </div>
+  <div class="col">
+    <div class="heavy-row">
+      <button class="hbtn" onclick="throwGrenade()">💣<br><span id="g-cnt">2</span></button>
+      <button class="hbtn" onclick="launchMissile()">🚀<br><span id="m-cnt">1</span></button>
+    </div>
+    <button id="fire" onclick="shoot()">FIRE</button>
+  </div>
 </div>
 
-<script>
-// إعداد المشهد ثلاثي الأبعاد
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x0f172a);
-scene.fog = new THREE.FogExp2(0x0f172a, 0.008);
+<!-- نافذة مستودع الأسلحة وبدلات التمويه -->
+<div class="modal" id="shop-modal">
+  <div class="box">
+    <h2>🏭 المستودع العسكري (<span id="shop-coins" style="color:#fff">80</span>$)</h2>
+    
+    <div class="sec-title">🦺 بدلات التمويه (تقلل ضرر الأعداء)</div>
+    <div class="w-item">
+      <div><h4>بدلة المدينة 🏙️</h4><p>تمويه أساسي</p></div>
+      <button class="buy-btn eq" id="s0" onclick="selectSuit(0,0)">مُجهّز</button>
+    </div>
+    <div class="w-item">
+      <div><h4>بدلة الصحراء 🏜️</h4><p>حماية +30% في الرمال</p></div>
+      <button class="buy-btn" id="s1" onclick="selectSuit(1,70)">70$</button>
+    </div>
+    <div class="w-item">
+      <div><h4>بدلة الغابة (Ghillie) 🌿</h4><p>تمويه عشبي يقلل كشف موقعك</p></div>
+      <button class="buy-btn" id="s2" onclick="selectSuit(2,120)">120$</button>
+    </div>
+    <div class="w-item">
+      <div><h4>بدلة الثلج ❄️</h4><p>تمويه أبيض كامل في الشتاء</p></div>
+      <button class="buy-btn" id="s3" onclick="selectSuit(3,150)">150$</button>
+    </div>
 
-const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 300);
-camera.position.set(0, 6, 35);
+    <div class="sec-title">🎯 القناصات المتطورة</div>
+    <div class="w-item">
+      <div><h4>1. قناصة M24</h4><p>قناصة قياسية دقيقة</p></div>
+      <button class="buy-btn eq" id="w0" onclick="selectW(0,0)">مُجهّز</button>
+    </div>
+    <div class="w-item">
+      <div><h4>2. قناصة الليزر ⚡</h4><p>شعاع ليزر سريع ومدى أوسع</p></div>
+      <button class="buy-btn" id="w1" onclick="selectW(1,100)">100$</button>
+    </div>
+    <div class="w-item">
+      <div><h4>3. مدفع Barrett .50 💥</h4><p>انفجار ضخم يدمر سيارات الأشرار</p></div>
+      <button class="buy-btn" id="w2" onclick="selectW(2,250)">250$</button>
+    </div>
 
-const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-document.body.appendChild(renderer.domElement);
+    <div class="sec-title">🔧 أجزاء السلاح والذخيرة</div>
+    <div class="w-item">
+      <div><h4>منظار ليزري متطور 🔴</h4><p>يكبّر دائرة التصويب</p></div>
+      <button class="buy-btn" id="up0" onclick="buyPart(0,80)">80$</button>
+    </div>
+    <div class="w-item">
+      <div><h4>مخزن رصاص موسّع (12) 🔫</h4><p>يرفع سعة الرصاص إلى 12</p></div>
+      <button class="buy-btn" id="up1" onclick="buyPart(1,120)">120$</button>
+    </div>
+    <div class="w-item">
+      <div><h4>قنابل (+2) 💣 / صاروخ (+1) 🚀</h4><p>ذخيرة ثقيلة فورية</p></div>
+      <div style="display:flex;gap:4px">
+        <button class="buy-btn" onclick="buyHeavy('g',50)">💣50$</button>
+        <button class="buy-btn" onclick="buyHeavy('m',90)">🚀90$</button>
+      </div>
+    </div>
 
-// الإضاءة
-const ambientLight = new THREE.AmbientLight(0xffffff, 0.7);
-scene.add(ambientLight);
-const dirLight = new THREE.DirectionalLight(0xffeedd, 0.9);
-dirLight.position.set(20, 40, 20);
-scene.add(dirLight);
+    <button class="close-m" onclick="closeModals()">إغلاق والعودة للمعركة</button>
+  </div>
+</div>
 
-// الأرضية والخطوط التكتيكية
-const groundGeo = new THREE.PlaneGeometry(300, 300);
-const groundMat = new THREE.MeshLambertMaterial({ color: 0x1e293b });
-const ground = new THREE.Mesh(groundGeo, groundMat);
-ground.rotation.x = -Math.PI / 2;
-scene.add(ground);
+<!-- نافذة السفر بالسيارة العسكرية لأي مكان -->
+<div class="modal" id="jeep-modal">
+  <div class="box" style="border-color:#a3e635">
+    <h2 style="color:#a3e635">🚙 السفر بالسيارة العسكرية المدرعة</h2>
+    <p style="font-size:11px;color:#cbd5e1;text-align:center;margin-bottom:10px">اختر القارة أو الساحة للانتقال إليها فوراً بالسيارة العسكرية:</p>
+    
+    <div class="sec-title">🌍 اختر القارة</div>
+    <div class="w-item"><div><h4>🌍 قارة أفريقيا</h4><p>عمليات الصحراء والمدن</p></div><button class="buy-btn" onclick="travelTo(0,1)">سافر</button></div>
+    <div class="w-item"><div><h4>🇪🇺 قارة أوروبا</h4><p>حرب المدن والغابات</p></div><button class="buy-btn" onclick="travelTo(1,0)">سافر</button></div>
+    <div class="w-item"><div><h4>🌏 قارة آسيا</h4><p>اقتحام الثكنات العسكرية</p></div><button class="buy-btn" onclick="travelTo(2,3)">سافر</button></div>
+    <div class="w-item"><div><h4>🌎 قارة أمريكا</h4><p>غابات كثيفة ومطاردات</p></div><button class="buy-btn" onclick="travelTo(3,2)">سافر</button></div>
+    <div class="w-item"><div><h4>🧊 القطب المتجمد</h4><p>معارك الشتاء القارس</p></div><button class="buy-btn" onclick="travelTo(4,0,2)">سافر</button></div>
 
-const grid = new THREE.GridHelper(300, 60, 0x38bdf8, 0x0f172a);
-grid.position.y = 0.05;
-scene.add(grid);
+    <button class="close-m" onclick="closeModals()">إلغاء</button>
+  </div>
+</div>
 
-// مباني وجبال ثلاثية الأبعاد في الخلفية
-const buildingMat = new THREE.MeshLambertMaterial({ color: 0x334155 });
-for (let i = 0; i < 28; i++) {
-  const w = 3 + Math.random() * 5;
-  const h = 4 + Math.random() * 14;
-  const d = 3 + Math.random() * 5;
-  const box = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), buildingMat);
-  const angle = (Math.random() - 0.5) * Math.PI * 0.85;
-  const dist = 35 + Math.random() * 65;
-  box.position.set(Math.sin(angle) * dist, h / 2, -Math.cos(angle) * dist + 15);
-  scene.add(box);
-}
-
-// نظام الصوت المدمج
-const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-function playSound(type) {
-  if (audioCtx.state === 'suspended') audioCtx.resume();
-  const osc = audioCtx.createOscillator();
-  const gain = audioCtx.createGain();
-  osc.connect(gain); gain.connect(audioCtx.destination);
-  const now = audioCtx.currentTime;
-  if (type === 'shoot') {
-    osc.type = 'sawtooth';
-    osc.frequency.setValueAtTime(160, now);
-    osc.frequency.exponentialRampToValueAtTime(25, now + 0.22);
-    gain.gain.setValueAtTime(0.45, now);
-    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.22);
-    osc.start(now); osc.stop(now + 0.22);
-  } else if (type === 'boom') {
-    osc.type = 'square';
-    osc.frequency.setValueAtTime(90, now);
-    osc.frequency.exponentialRampToValueAtTime(15, now + 0.35);
-    gain.gain.setValueAtTime(0.5, now);
-    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.35);
-    osc.start(now); osc.stop(now + 0.35);
-  }
-}
-
-let level = 1, kills = 0, reqKills = 4, timeLeft = 40;
-let running = false, nightVision = false, zoomed = false;
-let yaw = 0, pitch = 0, lastTouch = null, timerId = null;
-let enemies = [], particles = [];
-
-function toggleNV() {
-  nightVision = !nightVision;
-  document.getElementById('nv-btn').classList.toggle('active', nightVision);
-  document.getElementById('nv-filter').style.display = nightVision ? 'block' : 'none';
-  document.getElementById('scope-ring').classList.toggle('nv', nightVision);
-  scene.background = new THREE.Color(nightVision ? 0x022c22 : 0x0f172a);
-  scene.fog.color.setHex(nightVision ? 0x022c22 : 0x0f172a);
-}
-
-function toggleZoom() {
-  zoomed = !zoomed;
-  camera.fov = zoomed ? 24 : 60;
-  camera.updateProjectionMatrix();
-  document.getElementById('zoom-btn').innerHTML = `ZOOM<br>${zoomed ? '3x' : '1x'}`;
-  document.getElementById('zoom-btn').classList.toggle('active', zoomed);
-  document.getElementById('scope-ring').classList.toggle('zoomed', zoomed);
-}
-
-function createEnemy3D() {
-  const types = ['tank', 'jet', 'soldier'];
-  const type = types[Math.floor(Math.random() * types.length)];
-  const group = new THREE.Group();
-  const fromLeft = Math.random() < 0.5;
-  const zPos = -10 - Math.random() * 45;
-  let yPos = 0, speed = 0, hitSize = 2.5;
-
-  if (type === 'tank') {
-    const body = new THREE.Mesh(new THREE.BoxGeometry(3.6, 1.3, 2.2), new THREE.MeshLambertMaterial({ color: 0xef4444 }));
-    body.position.y = 0.65;
-    const turret = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.9, 1.5), new THREE.MeshLambertMaterial({ color: 0xb91c1c }));
-    turret.position.y = 1.6;
-    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 2.5), new THREE.MeshLambertMaterial({ color: 0x7f1d1d }));
-    barrel.rotation.z = Math.PI / 2;
-    barrel.position.set(fromLeft ? 1.5 : -1.5, 1.6, 0);
-    group.add(body, turret, barrel);
-    speed = (0.09 + level * 0.01) * (fromLeft ? 1 : -1);
-    hitSize = 2.6;
-  } else if (type === 'jet') {
-    const hull = new THREE.Mesh(new THREE.ConeGeometry(0.9, 4.2, 6), new THREE.MeshLambertMaterial({ color: 0xf59e0b }));
-    hull.rotation.z = fromLeft ? -Math.PI / 2 : Math.PI / 2;
-    const wings = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.15, 4.5), new THREE.MeshLambertMaterial({ color: 0xd97706 }));
-    group.add(hull, wings);
-    yPos = 10 + Math.random() * 8;
-    speed = (0.22 + level * 0.02) * (fromLeft ? 1 : -1);
-    hitSize = 2.8;
-  } else {
-    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 1.5), new THREE.MeshLambertMaterial({ color: 0x38bdf8 }));
-    torso.position.y = 0.75;
+<div id="ov">
+  <h1 style="color:#38bdf8;font-size:24px">WAR SNIPER 3D: GLOBAL OPS</h1>
+  <p style="margin-top:10px;color:#e2e8f0;max-width:310px;line-height:1.6;font-size:13px">
+    ❤️ لديك <b>100 Live</b> — كل 100 Live تنتقل لقارة جديدة!<br>
+    🛡️ استعمل زر <b>الاختباء</b> للاحتماء من رصاص الأشرار، وركب <b>السيارة العسكرية 🚙</b> للسفر لأي مكان!
+  </p>
+  <button id="start" onclick="go()">ابدأ المهمة</button>
+</div>
